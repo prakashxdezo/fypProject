@@ -32,39 +32,45 @@ const Cart = () => {
   const cartItems = cart.cart?.cartItems || [];
   const appliedCoupon = cart.cart?.couponCode;
 
-  const handleApplyCoupon = async () => {
-    if (!couponCode.trim()) return;
-    setCouponMsg("");
-    setCouponError("");
-    setApplying(true);
-    try {
-      const cartTotal = sumCartItemSellingPrice(cartItems) * 100; // convert to paisa
-      await api.get(
-        `/api/coupons/apply?code=${couponCode.trim().toUpperCase()}&orderValue=${cartTotal}&apply=true`,
-      );
-      setCouponMsg(`Coupon "${couponCode.toUpperCase()}" applied!`);
-      dispatch(fetchCart(localStorage.getItem("jwt")));
-    } catch (err) {
-      setCouponError(
-        err.response?.data?.message || "Invalid or expired coupon",
-      );
-    } finally {
-      setApplying(false);
-    }
-  };
+const handleApplyCoupon = async () => {
+  if (!couponCode.trim()) return;
+  setCouponMsg("");
+  setCouponError("");
+  setApplying(true);
+  try {
+   const cartTotal = sumCartItemSellingPrice(cartItems);
+    await api.post(
+      `/api/coupons/apply`,
+      {
+        code: couponCode.trim().toUpperCase(),
+        orderValue: cartTotal,
+        apply: true,
+      },
+      { headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` } },
+    );
+    setCouponMsg(`Coupon "${couponCode.toUpperCase()}" applied!`);
+    dispatch(fetchCart(localStorage.getItem("jwt")));
+  } catch (err) {
+    setCouponError(err.response?.data?.message || "Invalid or expired coupon");
+  } finally {
+    setApplying(false);
+  }
+};
 
-  const handleRemoveCoupon = async () => {
-    try {
-      await api.get(
-        `/api/coupons/apply?code=${appliedCoupon}&orderValue=0&apply=false`,
-      );
-      setCouponMsg("");
-      setCouponCode("");
-      dispatch(fetchCart(localStorage.getItem("jwt")));
-    } catch (err) {
-      console.error("Remove coupon error:", err);
-    }
-  };
+ const handleRemoveCoupon = async () => {
+   try {
+     await api.post(
+       `/api/coupons/apply`,
+       { code: appliedCoupon, orderValue: 0, apply: false },
+       { headers: { Authorization: `Bearer ${localStorage.getItem("jwt")}` } },
+     );
+     setCouponMsg("");
+     setCouponCode("");
+     dispatch(fetchCart(localStorage.getItem("jwt")));
+   } catch (err) {
+     console.error("Remove coupon error:", err.response?.data); // 👈 change this line
+   }
+ };
 
   return (
     <div className="pt-10 px-5 sm:px-10 md:px-60 min-h-screen">

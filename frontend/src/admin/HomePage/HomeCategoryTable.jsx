@@ -81,6 +81,7 @@ export default function HomeCategoryTable({ categories = [] }) {
               <StyledTableCell>Name</StyledTableCell>
               <StyledTableCell align="right">Category ID</StyledTableCell>
               <StyledTableCell align="right">Edit</StyledTableCell>
+              <StyledTableCell align="right">Delete</StyledTableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -103,8 +104,6 @@ export default function HomeCategoryTable({ categories = [] }) {
                     <EditIcon color="primary" />
                   </IconButton>
                 </StyledTableCell>
-  
-                <StyledTableCell align="right">Delete</StyledTableCell>
 
                 <StyledTableCell align="right">
                   <IconButton onClick={() => handleDelete(item._id)}>

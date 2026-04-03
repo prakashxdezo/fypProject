@@ -30,15 +30,16 @@ class CouponController {
 
   async applyCoupon(req, res) {
     try {
-      const { apply, code, orderValue } = req.query;
-      const userId = req.user._id;
-      const cart = await CouponService.applyCoupon(
+      const { code, orderValue, apply } = req.body; 
+      const userId = req.user._id; 
+       const applyBool = apply === true || apply === "true";
+      const result = await CouponService.applyCoupon(
         code,
-        Number(orderValue),
+        orderValue,
         userId,
-        apply === "true",
+        applyBool,
       );
-      res.status(200).json(cart);
+      res.status(200).json(result);
     } catch (error) {
       res.status(400).json({ message: error.message });
     }

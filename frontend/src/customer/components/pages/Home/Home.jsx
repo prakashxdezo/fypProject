@@ -17,7 +17,10 @@ const heroBanners = [
     path: "/products/action-figures",
     bg: "linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%)",
     accent: "#e85d04",
-    image: "https://images.pexels.com/photos/163036/mario-luigi-yoshi-figures-163036.jpeg",
+    imageClass:
+      "h-full max-h-[320px] w-auto object-contain rounded-xl opacity-90",
+    image:
+      "https://i5.walmartimages.com/seo/Transformers-Studio-Series-Leader-Transformers-Bumblebee-109-Concept-Art-Megatron-8-5-Action-Figure-8_17e0c8ef-9c91-4a2c-a565-ca05fe11ad3a.0b46ba180490411b8dace5006a3e8f9b.jpeg",
   },
   {
     id: 2,
@@ -28,7 +31,8 @@ const heroBanners = [
     path: "/products/outdoor-rc",
     bg: "linear-gradient(135deg, #003049 0%, #0077b6 100%)",
     accent: "#f77f00",
-    image: "https://images.pexels.com/photos/35967/mini-cooper-auto-model-vehicle.jpg",
+    image:
+      "https://images.pexels.com/photos/35967/mini-cooper-auto-model-vehicle.jpg",
   },
   {
     id: 3,
@@ -39,7 +43,8 @@ const heroBanners = [
     path: "/products/educational-blocks",
     bg: "linear-gradient(135deg, #1b1b2f 0%, #e94560 100%)",
     accent: "#ffd166",
-    image: "https://images.pexels.com/photos/1148399/pexels-photo-1148399.jpeg",
+    image:
+      "https://www.sam-turner.co.uk/cdn/shop/products/71397_alt3_1200x1200.jpg?v=1636369197",
   },
 ];
 
@@ -73,14 +78,15 @@ const Home = () => {
   const hero = heroBanners[activeHero];
 
   React.useEffect(() => {
-    const t = setInterval(() => setActiveHero((p) => (p + 1) % heroBanners.length), 5000);
+    const t = setInterval(
+      () => setActiveHero((p) => (p + 1) % heroBanners.length),
+      5000,
+    );
     return () => clearInterval(t);
   }, []);
 
   return (
     <div style={{ background: "#f4f4f4" }}>
-
-      {/* ── HERO BANNER ── */}
       <section
         style={{
           background: hero.bg,
@@ -90,7 +96,6 @@ const Home = () => {
         className="relative overflow-hidden"
       >
         <div className="lg:px-16 px-5 py-12 lg:py-0 lg:h-[420px] flex flex-col lg:flex-row items-center justify-between gap-8">
-
           {/* Text side */}
           <div className="text-white space-y-4 lg:w-[55%] z-10">
             <span
@@ -118,7 +123,10 @@ const Home = () => {
                   py: 1.5,
                   fontSize: 15,
                   fontWeight: 800,
-                  "&:hover": { filter: "brightness(1.1)", background: hero.accent },
+                  "&:hover": {
+                    filter: "brightness(1.1)",
+                    background: hero.accent,
+                  },
                 }}
               >
                 {hero.cta}
@@ -126,7 +134,12 @@ const Home = () => {
               <Button
                 onClick={() => navigate("/products/all")}
                 variant="outlined"
-                sx={{ color: "white", borderColor: "rgba(255,255,255,0.4)", px: 3, py: 1.5 }}
+                sx={{
+                  color: "white",
+                  borderColor: "rgba(255,255,255,0.4)",
+                  px: 3,
+                  py: 1.5,
+                }}
               >
                 All Toys
               </Button>
@@ -139,7 +152,7 @@ const Home = () => {
               key={hero.id}
               src={hero.image}
               alt={hero.title}
-              className="h-full max-h-[380px] w-full object-cover rounded-xl opacity-90"
+              className={hero.imageClass}
               style={{ transition: "opacity 0.6s ease" }}
             />
             <div
@@ -161,7 +174,8 @@ const Home = () => {
                 width: i === activeHero ? 28 : 10,
                 height: 10,
                 borderRadius: 999,
-                background: i === activeHero ? hero.accent : "rgba(255,255,255,0.35)",
+                background:
+                  i === activeHero ? hero.accent : "rgba(255,255,255,0.35)",
                 border: "none",
                 cursor: "pointer",
                 transition: "all 0.3s",
@@ -171,15 +185,17 @@ const Home = () => {
         </div>
       </section>
 
-      {/* ── QUICK CATEGORY STRIP ── */}
-      <section style={{ background: "white", borderBottom: "1px solid #e5e7eb" }}>
+      <section
+        style={{ background: "white", borderBottom: "1px solid #e5e7eb" }}
+      >
         <ClothesCategory />
       </section>
 
-      {/* ── PROMO CARDS ── */}
       <section className="lg:px-16 px-5 py-10">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="section-heading text-2xl text-gray-900">SHOP BY THEME</h2>
+          <h2 className="section-heading text-2xl text-gray-900">
+            SHOP BY THEME
+          </h2>
           <button
             onClick={() => navigate("/products/all")}
             className="text-sm font-bold text-orange-600 hover:text-orange-700 flex items-center gap-1"
@@ -201,7 +217,9 @@ const Home = () => {
                 className="absolute inset-0 w-full h-full object-cover opacity-40 group-hover:opacity-50 group-hover:scale-105 transition-all duration-500"
               />
               <div className="absolute inset-0 p-5 flex flex-col justify-end">
-                <h3 className="section-heading text-2xl text-white">{card.title}</h3>
+                <h3 className="section-heading text-2xl text-white">
+                  {card.title}
+                </h3>
                 <p className="text-slate-300 text-sm">{card.subtitle}</p>
               </div>
             </div>
@@ -209,14 +227,11 @@ const Home = () => {
         </div>
       </section>
 
-      {/* ── TODAY'S DEALS ── */}
       <section style={{ background: "#1a1a2e" }} className="py-10">
         <div className="lg:px-16 px-5">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
-              <span
-                className="section-heading text-2xl text-white"
-              >
+              <span className="section-heading text-2xl text-white">
                 TODAY'S DEALS
               </span>
               <span
@@ -241,7 +256,9 @@ const Home = () => {
       {/* ── SHOP BY CATEGORY ── */}
       <section className="lg:px-16 px-5 py-12" style={{ background: "white" }}>
         <div className="flex items-center justify-between mb-8">
-          <h2 className="section-heading text-2xl text-gray-900">BROWSE CATEGORIES</h2>
+          <h2 className="section-heading text-2xl text-gray-900">
+            BROWSE CATEGORIES
+          </h2>
           <button
             onClick={() => navigate("/products/all")}
             className="text-sm font-bold text-orange-600 hover:text-orange-700 flex items-center gap-1"
@@ -261,12 +278,15 @@ const Home = () => {
       >
         <div className="max-w-5xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-8">
           <div className="text-white space-y-3">
-            <p className="text-sm font-bold tracking-widest opacity-80">FOR SELLERS</p>
+            <p className="text-sm font-bold tracking-widest opacity-80">
+              FOR SELLERS
+            </p>
             <h2 className="section-heading text-4xl lg:text-5xl">
               Sell Your Toys on ToyVerse
             </h2>
             <p className="text-orange-100 text-lg max-w-lg">
-              Reach thousands of toy buyers across Nepal. Set up your store in minutes — free to join.
+              Reach thousands of toy buyers across Nepal. Set up your store in
+              minutes — free to join.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3 shrink-0">
@@ -288,14 +308,18 @@ const Home = () => {
             </Button>
             <Button
               variant="outlined"
-              sx={{ color: "white", borderColor: "rgba(255,255,255,0.6)", px: 4, py: 1.8 }}
+              sx={{
+                color: "white",
+                borderColor: "rgba(255,255,255,0.6)",
+                px: 4,
+                py: 1.8,
+              }}
             >
               Learn More
             </Button>
           </div>
         </div>
       </section>
-
     </div>
   );
 };

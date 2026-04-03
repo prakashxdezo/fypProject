@@ -1,5 +1,6 @@
 const sellerService = require("../service/sellerService");
 const jwtProvider = require("../util/jwtProvider");
+const AccountStatus = require("../domain/AccountStatus"); // ✅ ADD THIS IMPORT
 
 const sellerMiddleware = async (req, res, next) => {
   try {
@@ -21,6 +22,24 @@ const sellerMiddleware = async (req, res, next) => {
 
     if (!seller) {
       return res.status(401).json({ message: "Seller not found" });
+    }
+
+ 
+    if (seller.accountStatus !== AccountStatus.ACTIVE) {
+      const messages = {
+        PENDING_VERIFICATION:
+          "Your account is pending verification. Please wait for admin approval.",
+        SUSPENDED: "Your account has been suspended. Please contact support.",
+        DEACTIVATED:
+          "Your account has been deactivated. Please contact support.",
+        BANNED: "Your account has been banned. Please contact support.",
+        CLOSED: "Your account has been closed. Please contact support.",
+      };
+
+      return res.status(403).json({
+        message: messages[seller.accountStatus] || "Account access denied.",
+        accountStatus: seller.accountStatus, 
+      });
     }
 
     req.seller = seller;

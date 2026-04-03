@@ -15,11 +15,13 @@ const Auth = () => {
         <div className="w-full h-40 bg-orange-500 flex items-center justify-center relative overflow-hidden">
           <img
             className="w-full h-full object-cover opacity-60"
-            src="https://images.pexels.com/photos/163036/mario-luigi-yoshi-figures-163036.jpeg"
+            src="https://cdn.vectorstock.com/i/preview-1x/68/31/facade-of-toy-store-isolate-vector-9166831.jpg"
             alt="ToyVerse"
           />
           <div className="absolute inset-0 flex items-center justify-center">
-            <h1 className="logo text-4xl text-white drop-shadow-lg">ToyVerse</h1>
+            <h1 className="logo text-4xl text-white drop-shadow-lg">
+              ToyVerse
+            </h1>
           </div>
         </div>
 

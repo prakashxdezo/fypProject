@@ -11,22 +11,32 @@ class CartService {
       await cart.save();
     }
 
+    // ✅ fetch real cart items from CartItem collection
+    const cartItems = await CartItem.find({ cart: cart._id }).populate(
+      "product",
+    );
+
     let totalPrice = 0;
     let totalDiscountedPrice = 0;
-    let totalItem = cart.cartItems.length;
 
-    cart.cartItems.forEach((cartItem) => {
-      totalPrice += cartItem.mrpPrice || 0;
-      totalDiscountedPrice += cartItem.sellingPrice || 0;
+    cartItems.forEach((item) => {
+      totalPrice += item.mrpPrice || 0;
+      totalDiscountedPrice += item.sellingPrice || 0;
     });
 
+    // ✅ update cart totals in DB
+    await Cart.findByIdAndUpdate(cart._id, {
+      cartItems: cartItems.map((i) => i._id), // ✅ sync cartItems array
+      totalMrpPrice: totalPrice,
+      totalSellingPrice: totalDiscountedPrice,
+      totalItem: cartItems.length,
+      discount: calculateDiscountPercentage(totalPrice, totalDiscountedPrice),
+    });
+
+    cart.cartItems = cartItems; // for response
     cart.totalMrpPrice = totalPrice;
     cart.totalSellingPrice = totalDiscountedPrice;
-    cart.totalItem = totalItem;
-    cart.discount = calculateDiscountPercentage(totalPrice, totalDiscountedPrice);
-
-    let cartItems = await CartItem.find({ cart: cart._id }).populate("product");
-    cart.cartItems = cartItems;
+    cart.totalItem = cartItems.length;
 
     return cart;
   }
@@ -39,11 +49,10 @@ class CartService {
       product.sellingPrice ||
       product.mrpPrice - (product.mrpPrice * product.discountPercent) / 100;
 
-    // Check if same product already in cart
     let isPresent = await CartItem.findOne({
       cart: cart._id,
       product: product._id,
-    }).populate("product");
+    });
 
     if (!isPresent) {
       const cartItem = new CartItem({
@@ -55,8 +64,17 @@ class CartService {
         size: size || "Standard",
         cart: cart._id,
       });
-      return await cartItem.save();
+
+      const savedItem = await cartItem.save();
+
+      // ✅ push item id into cart
+      await Cart.findByIdAndUpdate(cart._id, {
+        $addToSet: { cartItems: savedItem._id },
+      });
+
+      return savedItem;
     }
+
     return isPresent;
   }
 }

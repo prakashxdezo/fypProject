@@ -2,29 +2,28 @@ const Category = require("../model/Category.js");
 const Product = require("../model/Product.js");
 const calculateDiscountPercentage = require("../util/CalculateDiscountPercentage.js");
 
-
 class ProductService {
   async createProduct(req, seller) {
     try {
       const discountPercent = calculateDiscountPercentage(
         req.mrpPrice,
-        req.sellingPrice
+        req.sellingPrice,
       );
 
       const sellingPrice =
         req.sellingPrice ||
-        req.mrpPrice - (req.mrpPrice * discountPercent / 100);
+        req.mrpPrice - (req.mrpPrice * discountPercent) / 100;
 
       const category1 = await this.createOrGetCategory(req.category, 1);
       const category2 = await this.createOrGetCategory(
         req.category2,
         2,
-        category1._id
+        category1._id,
       );
       const category3 = await this.createOrGetCategory(
         req.category3,
         3,
-        category2._id
+        category2._id,
       );
 
       const product = new Product({
@@ -39,7 +38,6 @@ class ProductService {
         seller: seller._id,
         category: category3._id,
         numRatings: req.numRatings || 0,
-
         ageGroup: req.ageGroup || "All Ages",
         material: req.material || "Plastic",
         safetyCertification: req.safetyCertification || "CE Certified",
@@ -48,15 +46,13 @@ class ProductService {
       });
 
       return await product.save();
-
     } catch (error) {
       throw new Error(error.message);
     }
   }
 
   async createOrGetCategory(categoryId, level, parentId = null) {
-    let category = await Category.findOne({ categoryId});
-
+    let category = await Category.findOne({ categoryId });
     if (!category) {
       category = new Category({
         categoryId,
@@ -82,7 +78,7 @@ class ProductService {
       const product = await Product.findByIdAndUpdate(
         productId,
         updateProductData,
-        { new: true }
+        { new: true },
       );
       return product;
     } catch (error) {
@@ -92,11 +88,11 @@ class ProductService {
 
   async findProductById(productId) {
     try {
-      const product = await Product.findById(productId);
-
-      if (!product) {
-        throw new Error("Product not found");
-      }
+      const product = await Product.findById(productId).populate(
+        "seller",
+        "businessDetails email",
+      );
+      if (!product) throw new Error("Product not found");
       return product;
     } catch (error) {
       throw new Error(error.message);
@@ -105,7 +101,10 @@ class ProductService {
 
   async searchProduct(query) {
     try {
-      const products = await Product.find({ title: new RegExp(query, "i") });
+      const regex = new RegExp(query, "i");
+      const products = await Product.find({
+        $or: [{ title: regex }, { description: regex }, { brand: regex }],
+      }).populate("seller", "businessDetails email");
       return products;
     } catch (error) {
       throw new Error(error.message);
@@ -119,28 +118,32 @@ class ProductService {
   async getAllProducts(req) {
     const filterQuery = {};
 
- if (req.category) {
-   const category = await Category.findOne({ categoryId: req.category });
+    if (req.category && req.category !== "all") {
+      // ✅ detect if it's a MongoDB ObjectId or a categoryId string
+      const isObjectId = req.category.match(/^[0-9a-fA-F]{24}$/);
 
-   if (!category) {
-     return { content: [], totalpages: 0, totalElement: 0 };
-   }
+      const category = isObjectId
+        ? await Category.findById(req.category)
+        : await Category.findOne({ categoryId: req.category });
 
-   if (category.level === 3) {
-    
-     filterQuery.category = category._id;
-   } else if (category.level === 2) {
-   
-     const children = await Category.find({ parentCategory: category._id });
-     filterQuery.category = { $in: children.map((c) => c._id) };
-   } else {
-    
-     const level2 = await Category.find({ parentCategory: category._id });
-     const level2Ids = level2.map((c) => c._id);
-     const level3 = await Category.find({ parentCategory: { $in: level2Ids } });
-     filterQuery.category = { $in: level3.map((c) => c._id) };
-   }
- }
+      if (!category) {
+        return { content: [], totalpages: 0, totalElement: 0 };
+      }
+
+      if (category.level === 3) {
+        filterQuery.category = category._id;
+      } else if (category.level === 2) {
+        const children = await Category.find({ parentCategory: category._id });
+        filterQuery.category = { $in: children.map((c) => c._id) };
+      } else {
+        const level2 = await Category.find({ parentCategory: category._id });
+        const level2Ids = level2.map((c) => c._id);
+        const level3 = await Category.find({
+          parentCategory: { $in: level2Ids },
+        });
+        filterQuery.category = { $in: level3.map((c) => c._id) };
+      }
+    }
 
     if (req.color) {
       filterQuery.color = req.color;
@@ -164,23 +167,26 @@ class ProductService {
     let sortQuery = {};
     if (req.sort === "price_low") {
       sortQuery.sellingPrice = 1;
-    } else if (req.sort == "price_high") {
+    } else if (req.sort === "price_high") {
       sortQuery.sellingPrice = -1;
     }
+
+    const pageNumber = Number(req.pageNumber) || 0;
+    const pageSize = Number(req.pageSize) || 10;
 
     const products = await Product.find(filterQuery)
       .populate("seller", "businessDetails businessName email")
       .sort(sortQuery)
-      .skip(req.pageNumber * 10)
-      .limit(10);
+      .skip(pageNumber * pageSize)
+      .limit(pageSize);
 
     const totalElement = await Product.countDocuments(filterQuery);
-    const totalpages = Math.ceil(totalElement / 10);
+    const totalpages = Math.ceil(totalElement / pageSize);
 
     return {
       content: products,
-      totalpages: totalpages,
-      totalElement: totalElement,
+      totalpages,
+      totalElement,
     };
   }
 }

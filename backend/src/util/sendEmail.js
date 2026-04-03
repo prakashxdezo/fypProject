@@ -28,6 +28,12 @@ async function sendVerificationEmail(to, subject, body) {
     html: body,
   };
 
+  if (!EMAIL_USER || !EMAIL_PASS) {
+    console.error("❌ EMAIL_USER or EMAIL_PASS missing from .env");
+  }
+
+  await transporter.verify(); 
+
   await transporter.sendMail(mailOptions); //can send mail to user
   console.log("Email going to nodemailer:", to);
 

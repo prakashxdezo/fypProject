@@ -5,6 +5,9 @@ const Order = require("../model/Order");
 const OrderItem = require("../model/OrderItem");
 const User = require("../model/User");
 const OrderStatus = require("../domain/OrderStatus");
+const Product = require("../model/Product");
+
+const { ADMIN_COMMISSION_PERCENTAGE } = require("../util/config");
 
 class OrderService {
   async createOrder(user, shippingAddress, cart) {
@@ -29,10 +32,15 @@ class OrderService {
     for (const [sellerId, cartItems] of Object.entries(itemsBySeller)) {
       const totalOrderPrice = cartItems.reduce(
         (sum, item) => sum + item.sellingPrice * 100,
-        0, //accumulator's default price is 0
+        0,
       );
 
       const totalItem = cartItems.length;
+
+      const commissionAmount = Math.round(
+        (totalOrderPrice * ADMIN_COMMISSION_PERCENTAGE) / 100,
+      );
+      const sellerEarning = totalOrderPrice - commissionAmount;
 
       const neworder = new Order({
         user: user._id,
@@ -51,6 +59,12 @@ class OrderService {
         totalMrpPrice: totalOrderPrice,
         totalSellingPrice: totalOrderPrice,
         totalItem: totalItem,
+
+        // Commission fields
+        commissionRate: ADMIN_COMMISSION_PERCENTAGE,
+        commissionAmount: commissionAmount,
+        sellerEarning: sellerEarning,
+        commissionPaid: false,
       });
 
       const orderItems = await Promise.all(
@@ -66,6 +80,12 @@ class OrderService {
 
           const savedOrderItem = await orderItem.save();
           neworder.orderItems.push(savedOrderItem._id);
+
+          await Product.findByIdAndUpdate(
+            cartItem.product._id,
+            { $inc: { quantity: -cartItem.quantity } },
+            { new: true },
+          );
 
           return savedOrderItem;
         }),
@@ -117,20 +137,32 @@ class OrderService {
     const order = await this.findOrderById(orderId);
 
     order.orderStatus = status;
+    if (!mongoose.Types.ObjectId.isValid(orderId)) {
+      throw new Error("Invalid Order ID");
+    }
 
-    return await Order.findByIdAndUpdate(orderId, order, {
-      returnDocument: "after",
-    }).populate([
+    // Use $set to only update orderStatus field, avoiding any document conflicts
+    const updatedOrder = await Order.findByIdAndUpdate(
+      orderId,
+      { $set: { orderStatus: status } },
+      { new: true },
+    ).populate([
+      { path: "user" },
       { path: "seller" },
       { path: "orderItems", populate: { path: "product" } },
       { path: "shippingAddress" },
     ]);
+
+    if (!updatedOrder) {
+      throw new Error("Order not found");
+    }
+
+    return updatedOrder;
   }
 
   async cancelOrder(orderId, user) {
     const order = await this.findOrderById(orderId);
 
-    // handle both populated and unpopulated order.user
     const orderUserId = order.user?._id
       ? order.user._id.toString()
       : order.user.toString();

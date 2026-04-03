@@ -8,10 +8,13 @@ export const applyCoupon = createAsyncThunk(
   "coupon/applyCoupon",
   async ({ apply, code, orderValue, jwt }, { rejectWithValue }) => {
     try {
-      const response = await api.post(`${API_URL}/apply`, null, {
-        params: { apply, code, orderValue },
-        headers: { Authorization: `Bearer ${jwt}` },
-      });
+      const response = await api.post(
+        `${API_URL}/apply`,
+        { apply, code, orderValue }, 
+        {
+          headers: { Authorization: `Bearer ${jwt}` },
+        },
+      );
 
       console.log("apply coupon", response.data);
       return response.data;

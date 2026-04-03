@@ -14,11 +14,13 @@ const ESEWA_CODE = process.env.ESEWA_PRODUCT_CODE || "EPAYTEST";
 const ESEWA_URL = process.env.ESEWA_GATEWAY_URL || "https://rc-epay.esewa.com.np/api/epay/main/v2/form";
 
 class PaymentController {
-  // ─── KHALTI: INITIATE ─────────────────────────────────────────────────────
   async initiateKhaltiPayment(req, res) {
     const { amount, orderId, orderName, returnUrl } = req.body;
     if (!amount || !orderId || !orderName) {
-      return res.status(400).json({ success: false, message: "amount, orderId and orderName are required" });
+      return res.status(400).json({
+        success: false,
+        message: "amount, orderId and orderName are required",
+      });
     }
     try {
       const response = await axios.post(
@@ -30,77 +32,131 @@ class PaymentController {
           purchase_order_id: String(orderId),
           purchase_order_name: orderName,
         },
-        { headers: { Authorization: `Key ${KHALTI_KEY}`, "Content-Type": "application/json" } }
+        {
+          headers: {
+            Authorization: `Key ${KHALTI_KEY}`,
+            "Content-Type": "application/json",
+          },
+        },
       );
       return res.status(200).json(response.data);
     } catch (err) {
-      console.error("Khalti initiate error:", err.response?.data || err.message);
-      return res.status(500).json({ success: false, error: err.response?.data || err.message });
+      console.error(
+        "Khalti initiate error:",
+        err.response?.data || err.message,
+      );
+      return res
+        .status(500)
+        .json({ success: false, error: err.response?.data || err.message });
     }
   }
 
-  // ─── KHALTI: VERIFY ───────────────────────────────────────────────────────
   async verifyPayment(req, res) {
     const { pidx, paymentOrderId } = req.body;
-    if (!pidx) return res.status(400).json({ success: false, message: "Missing pidx" });
+    if (!pidx)
+      return res.status(400).json({ success: false, message: "Missing pidx" });
 
     try {
       const khaltiResponse = await axios.post(
         "https://dev.khalti.com/api/v2/epayment/lookup/",
         { pidx },
-        { headers: { Authorization: `Key ${KHALTI_KEY}`, "Content-Type": "application/json" } }
+        {
+          headers: {
+            Authorization: `Key ${KHALTI_KEY}`,
+            "Content-Type": "application/json",
+          },
+        },
       );
       const khaltiData = khaltiResponse.data;
       if (khaltiData.status !== "Completed") {
-        return res.status(400).json({ success: false, message: "Payment not completed. Status: " + khaltiData.status });
+        return res.status(400).json({
+          success: false,
+          message: "Payment not completed. Status: " + khaltiData.status,
+        });
       }
       if (paymentOrderId) {
-        await PaymentController._finalizePayment(paymentOrderId, pidx, req.user);
-        const paymentOrder = await PaymentService.getPaymentOrderById(paymentOrderId);
-        return res.status(200).json({ success: true, message: "Payment verified and orders updated", khaltiData, paymentOrder });
+        await PaymentController._finalizePayment(
+          paymentOrderId,
+          pidx,
+          req.user,
+        );
+        const paymentOrder =
+          await PaymentService.getPaymentOrderById(paymentOrderId);
+        return res.status(200).json({
+          success: true,
+          message: "Payment verified and orders updated",
+          khaltiData,
+          paymentOrder,
+        });
       }
-      return res.status(200).json({ success: true, message: "Payment verified", khaltiData });
+      return res
+        .status(200)
+        .json({ success: true, message: "Payment verified", khaltiData });
     } catch (error) {
-      console.error("Khalti verify error:", error.response?.data || error.message);
+      console.error(
+        "Khalti verify error:",
+        error.response?.data || error.message,
+      );
       if (req.body.paymentOrderId) {
         try {
-          const po = await PaymentService.getPaymentOrderById(req.body.paymentOrderId);
-          if (po) { po.status = PaymentStatus.FAILED; await po.save(); }
+          const po = await PaymentService.getPaymentOrderById(
+            req.body.paymentOrderId,
+          );
+          if (po) {
+            po.status = PaymentStatus.FAILED;
+            await po.save();
+          }
         } catch (_) {}
       }
-      return res.status(400).json({ success: false, error: error.response?.data || error.message });
+      return res
+        .status(400)
+        .json({ success: false, error: error.response?.data || error.message });
     }
   }
 
-  // ─── ESEWA: INITIATE ──────────────────────────────────────────────────────
   async initiateEsewaPayment(req, res) {
     const { orderId } = req.body;
-    if (!orderId) return res.status(400).json({ success: false, message: "orderId is required" });
+    if (!orderId)
+      return res
+        .status(400)
+        .json({ success: false, message: "orderId is required" });
 
     try {
       const paymentOrder = await PaymentService.getPaymentOrderById(orderId);
-      const amount = (paymentOrder.amount / 100).toFixed(2);
-      const transactionUuid = `${orderId}-${Date.now()}`;
 
+      // ✅ Ensure consistent 2 decimal format
+      const amount = (paymentOrder.amount / 100).toFixed(2);
+      const transactionUuid = `${orderId}__${Date.now()}`;
+
+      // ✅ All three values must match exactly what's in formData
       const signatureMessage = `total_amount=${amount},transaction_uuid=${transactionUuid},product_code=${ESEWA_CODE}`;
-      const signature = crypto.createHmac("sha256", ESEWA_SECRET).update(signatureMessage).digest("base64");
+      const signature = crypto
+        .createHmac("sha256", ESEWA_SECRET)
+        .update(signatureMessage)
+        .digest("base64");
 
       paymentOrder.paymentLinkId = transactionUuid;
       await paymentOrder.save();
+
+      console.log("eSewa initiate:", {
+        amount,
+        transactionUuid,
+        signatureMessage,
+      }); // ← debug
 
       return res.status(200).json({
         success: true,
         esewaUrl: ESEWA_URL,
         formData: {
-          amount,
+          amount: amount,
           tax_amount: "0",
-          total_amount: amount,
+          total_amount: amount, // ✅ must match signatureMessage exactly
           transaction_uuid: transactionUuid,
           product_code: ESEWA_CODE,
           product_service_charge: "0",
           product_delivery_charge: "0",
-          success_url: `${FRONTEND}/payment/esewa-success?paymentOrderId=${orderId}`,
-          failure_url: `${FRONTEND}/payment/esewa-failure?paymentOrderId=${orderId}`,
+          success_url: `${FRONTEND}/payment/esewa-success`, // ✅ no paymentOrderId here
+          failure_url: `${FRONTEND}/payment/esewa-failure`,
           signed_field_names: "total_amount,transaction_uuid,product_code",
           signature,
         },
@@ -111,36 +167,93 @@ class PaymentController {
     }
   }
 
-  // ─── ESEWA: VERIFY ────────────────────────────────────────────────────────
   async verifyEsewaPayment(req, res) {
     const { encodedData, paymentOrderId } = req.body;
-    if (!encodedData || !paymentOrderId) {
-      return res.status(400).json({ success: false, message: "encodedData and paymentOrderId are required" });
+    if (!encodedData) {
+      return res
+        .status(400)
+        .json({ success: false, message: "encodedData is required" });
     }
+
     try {
-      const decoded = JSON.parse(Buffer.from(encodedData, "base64").toString("utf-8"));
+      const decoded = JSON.parse(
+        Buffer.from(encodedData, "base64").toString("utf-8"),
+      );
+      console.log("eSewa decoded →", decoded);
+
       if (decoded.status !== "COMPLETE") {
-        return res.status(400).json({ success: false, message: "eSewa payment not completed. Status: " + decoded.status });
+        return res.status(400).json({
+          success: false,
+          message: "eSewa payment not completed. Status: " + decoded.status,
+        });
       }
-      // Verify signature
-      const sigMsg = `transaction_code=${decoded.transaction_code},status=${decoded.status},total_amount=${decoded.total_amount},transaction_uuid=${decoded.transaction_uuid},product_code=${decoded.product_code},signed_field_names=${decoded.signed_field_names}`;
-      const expected = crypto.createHmac("sha256", ESEWA_SECRET).update(sigMsg).digest("base64");
+
+      // ✅ Get paymentOrderId from body first, then fallback to transaction_uuid
+      const resolvedOrderId =
+        paymentOrderId || decoded.transaction_uuid?.split("__")[0];
+
+      if (!resolvedOrderId) {
+        return res.status(400).json({
+          success: false,
+          message: "Cannot resolve paymentOrderId",
+        });
+      }
+
+      console.log("Resolved paymentOrderId →", resolvedOrderId);
+
+      // ✅ Verify signature dynamically using signed_field_names
+      const signedFields = decoded.signed_field_names.split(",");
+      const sigMsg = signedFields.map((f) => `${f}=${decoded[f]}`).join(",");
+      const expected = crypto
+        .createHmac("sha256", ESEWA_SECRET)
+        .update(sigMsg)
+        .digest("base64");
+
+      console.log("Signature check →", {
+        expected,
+        received: decoded.signature,
+        match: expected === decoded.signature,
+      });
+
       if (decoded.signature !== expected) {
-        return res.status(400).json({ success: false, message: "Signature mismatch" });
+        return res.status(400).json({
+          success: false,
+          message: "Signature mismatch — payment cannot be verified",
+        });
       }
-      await PaymentController._finalizePayment(paymentOrderId, decoded.transaction_code, req.user);
-      const paymentOrder = await PaymentService.getPaymentOrderById(paymentOrderId);
-      return res.status(200).json({ success: true, message: "eSewa payment verified", decoded, paymentOrder });
+
+      await PaymentController._finalizePayment(
+        resolvedOrderId,
+        decoded.transaction_code,
+        req.user,
+      );
+
+      const paymentOrder =
+        await PaymentService.getPaymentOrderById(resolvedOrderId);
+      return res.status(200).json({
+        success: true,
+        message: "eSewa payment verified successfully",
+        paymentOrder,
+      });
     } catch (error) {
       console.error("eSewa verify error:", error.message);
       return res.status(400).json({ success: false, error: error.message });
     }
   }
 
-  // ─── SHARED FINALIZE ──────────────────────────────────────────────────────
   static async _finalizePayment(paymentOrderId, txnId, user) {
-    const paymentOrder = await PaymentService.getPaymentOrderById(paymentOrderId);
-    await paymentOrder.populate({ path: "orders", populate: { path: "orderItems" } });
+    const paymentOrder =
+      await PaymentService.getPaymentOrderById(paymentOrderId);
+
+    if (paymentOrder.status === PaymentStatus.COMPLETED) {
+      console.log("Payment already finalized, skipping:", paymentOrderId);
+      return;
+    }
+
+    await paymentOrder.populate({
+      path: "orders",
+      populate: { path: "orderItems" },
+    });
     paymentOrder.status = PaymentStatus.COMPLETED;
     paymentOrder.paymentLinkId = txnId;
     await paymentOrder.save();
@@ -161,10 +274,10 @@ class PaymentController {
           <h2 style="color:#4f46e5;">ToyVerse</h2>
           <p>Your payment of <strong>Rs ${(paymentOrder.amount / 100).toLocaleString()}</strong> was successful!</p>
           <p>Order ID(s): ${paymentOrder.orders.map((o) => o._id).join(", ")}</p>
-          <p>Thank you for shopping with ToyVerse! 🎉</p>
+          <p>Thank you for shopping with ToyVerse! </p>
           <hr style="margin:24px 0;border:none;border-top:1px solid #eee;"/>
           <p style="color:#9ca3af;font-size:12px;">© ToyVerse. All rights reserved.</p>
-        </div>`
+        </div>`,
       );
     }
   }

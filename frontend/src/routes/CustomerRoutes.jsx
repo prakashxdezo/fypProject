@@ -1,5 +1,5 @@
 import React from "react";
-import Navbar from "../customer/NavBar/NavBar";
+import Navbar from "../customer/NavBar/Navbar";
 import { Route, Routes } from "react-router";
 import Home from "../customer/components/pages/Home/Home";
 import Products from "../customer/components/pages/Product/Products";
@@ -17,6 +17,7 @@ import ReturnPolicy from "../customer/components/pages/Static/ReturnPolicy";
 import PrivacyPolicy from "../customer/components/pages/Static/PrivacyPolicy";
 import Terms from "../customer/components/pages/Static/TermsAndConditions";
 import Wishlist from "../customer/components/pages/Wishlist/Wishlist";
+import SearchResults from "../customer/components/pages/Product/SearchResults";
 
 const CustomerRoutes = () => {
   return (
@@ -25,7 +26,10 @@ const CustomerRoutes = () => {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/products/:categoryId" element={<Products />} />
-        <Route path="/product-details/:categoryId/:name/:productId" element={<ProductDetails />} />
+        <Route
+          path="/product-details/:categoryId/:name/:productId"
+          element={<ProductDetails />}
+        />
         <Route path="/cart" element={<Cart />} />
         <Route path="/checkout/address" element={<Checkout />} />
         <Route path="/account/*" element={<Profile />} />
@@ -38,6 +42,7 @@ const CustomerRoutes = () => {
         <Route path="/return-policy" element={<ReturnPolicy />} />
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
         <Route path="/terms" element={<Terms />} />
+        <Route path="/products/search" element={<SearchResults />} />
       </Routes>
       <Footer />
     </div>

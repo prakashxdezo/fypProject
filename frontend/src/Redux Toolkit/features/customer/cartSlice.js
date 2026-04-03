@@ -1,4 +1,5 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+
 import { api } from "../../../config/api";
 
 const initialState = {
@@ -86,7 +87,11 @@ export const updateCartItem = createAsyncThunk(
 const cartSlice = createSlice({
   name: "cart",
   initialState,
-  reducers: {},
+  reducers: {
+    clearCart: (state) => {
+      state.cart = null;
+    },
+  },
 
   extraReducers: (builder) => {
     // FETCH CART
@@ -147,9 +152,9 @@ const cartSlice = createSlice({
       })
       .addCase(deleteCartItem.fulfilled, (state, action) => {
         state.loading = false;
-        if (state.cart){
+        if (state.cart) {
           state.cart.cartItems = state.cart.cartItems.filter(
-            (item)=>item._id !== action.meta.arg.cartItemId
+            (item) => item._id !== action.meta.arg.cartItemId,
           );
         }
       })
@@ -162,3 +167,5 @@ const cartSlice = createSlice({
 
 // THIS WAS WRONG — now fixed!
 export default cartSlice.reducer;
+export const { clearCart } = cartSlice.actions;
+

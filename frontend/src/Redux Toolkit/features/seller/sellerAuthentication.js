@@ -17,24 +17,27 @@ export const sendLoginOtp = createAsyncThunk(
       const response = await api.post(`${API_URL}/send/login-otp`, { email });
       return response.data;
     } catch (error) {
-      return rejectWithValue(error.response?.data || error.message);
+      return rejectWithValue(
+        error.response?.data?.message || error.message || "Failed to send OTP.",
+      );
     }
   },
 );
 
 export const verifyLoginOtp = createAsyncThunk(
   "sellerAuth/verifyOtp",
-  async (data , { rejectWithValue }) => {
+  async (data, { rejectWithValue }) => {
     try {
       const response = await api.post(`${API_URL}/verify/login-otp`, data);
-
       localStorage.setItem("jwt", response.data.jwt);
-
-      data.navigate("/seller/dashboard");
-
+      // DO NOT navigate here — component handles it
       return response.data;
     } catch (error) {
-      return rejectWithValue(error.response?.data || error.message);
+      return rejectWithValue(
+        error.response?.data?.message ||
+          error.message ||
+          "OTP verification failed.",
+      );
     }
   },
 );
@@ -44,16 +47,11 @@ export const createSeller = createAsyncThunk(
   async (seller, { rejectWithValue }) => {
     try {
       const response = await api.post(`${API_URL}`, seller);
-      console.log("create seller", response.data);
       return response.data;
     } catch (error) {
-      console.log("error", error);
-
-      // Only pass a serializable message
-      const message =
-        error.response?.data?.message || error.message || "Signup failed";
-
-      return rejectWithValue(message);
+      return rejectWithValue(
+        error.response?.data?.message || error.message || "Signup failed.",
+      );
     }
   },
 );
@@ -68,10 +66,12 @@ const sellerAuthSlice = createSlice({
       state.error = null;
       state.loading = false;
     },
+    clearSellerAuthError: (state) => {
+      state.error = null;
+    },
   },
   extraReducers: (builder) => {
     builder
-      // send OTP
       .addCase(sendLoginOtp.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -82,32 +82,32 @@ const sellerAuthSlice = createSlice({
       })
       .addCase(sendLoginOtp.rejected, (state, action) => {
         state.loading = false;
+        state.otpSent = false;
         state.error = action.payload;
       })
 
-      // verify OTP
       .addCase(verifyLoginOtp.pending, (state) => {
         state.loading = true;
         state.error = null;
       })
       .addCase(verifyLoginOtp.fulfilled, (state, action) => {
         state.loading = false;
-        state.jwt = action.payload.jwt;
-        state.otpSent = false; // OTP verified, reset flag
+        state.jwt = action.payload.jwt; // jwt set only on actual login
+        state.otpSent = false;
       })
       .addCase(verifyLoginOtp.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
       })
 
-      // create seller
       .addCase(createSeller.pending, (state) => {
         state.loading = true;
         state.error = null;
       })
-      .addCase(createSeller.fulfilled, (state, action) => {
+      .addCase(createSeller.fulfilled, (state) => {
         state.loading = false;
-        state.jwt = action.payload.jwt || null; // save JWT if returned
+        // DO NOT set jwt here — seller needs admin approval first
+        // Setting jwt would trigger route guards to auto-redirect to dashboard
       })
       .addCase(createSeller.rejected, (state, action) => {
         state.loading = false;
@@ -116,5 +116,6 @@ const sellerAuthSlice = createSlice({
   },
 });
 
-export const { resetSellerAuthState } = sellerAuthSlice.actions;
+export const { resetSellerAuthState, clearSellerAuthError } =
+  sellerAuthSlice.actions;
 export default sellerAuthSlice.reducer;

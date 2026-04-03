@@ -50,7 +50,10 @@ const ProductCard = ({ item }) => {
       <div
         className="relative h-52 overflow-hidden bg-gray-50"
         onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => { setIsHovered(false); setCurrentImage(0); }}
+        onMouseLeave={() => {
+          setIsHovered(false);
+          setCurrentImage(0);
+        }}
       >
         {item.images?.map((image, index) => (
           <img
@@ -58,18 +61,34 @@ const ProductCard = ({ item }) => {
             src={image}
             alt={item.title}
             className="absolute top-0 left-0 w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
-            style={{ transform: `translateX(${(index - currentImage) * 100}%)` }}
+            style={{
+              transform: `translateX(${(index - currentImage) * 100}%)`,
+            }}
           />
         ))}
 
-        {item.discountPercent > 0 && (
-          <div className="absolute top-2 left-2 text-white text-xs font-black px-2 py-1 rounded-md" style={{ background: "#e85d04" }}>
+        {item.quantity === 0 && (
+          <div className="absolute inset-0 bg-black/40 flex items-center justify-center z-10">
+            <span className="bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-full">
+              Out of Stock
+            </span>
+          </div>
+        )}
+
+        {item.discountPercent > 0 && item.quantity > 0 && (
+          <div
+            className="absolute top-2 left-2 text-white text-xs font-black px-2 py-1 rounded-md"
+            style={{ background: "#e85d04" }}
+          >
             -{item.discountPercent}%
           </div>
         )}
 
         {item.ageGroup && (
-          <div className="absolute top-2 right-10 text-white text-xs font-bold px-2 py-1 rounded-md" style={{ background: "rgba(26,26,46,0.85)" }}>
+          <div
+            className="absolute top-2 right-10 text-white text-xs font-bold px-2 py-1 rounded-md"
+            style={{ background: "rgba(26,26,46,0.85)" }}
+          >
             {item.ageGroup}
           </div>
         )}
@@ -79,10 +98,11 @@ const ProductCard = ({ item }) => {
           onClick={handleWishlist}
           className="absolute top-2 right-2 w-7 h-7 rounded-full bg-white shadow flex items-center justify-center hover:scale-110 transition-transform z-10"
         >
-          {isWishlisted
-            ? <FavoriteIcon style={{ fontSize: 16, color: "#ef4444" }} />
-            : <FavoriteBorderIcon style={{ fontSize: 16, color: "#9ca3af" }} />
-          }
+          {isWishlisted ? (
+            <FavoriteIcon style={{ fontSize: 16, color: "#ef4444" }} />
+          ) : (
+            <FavoriteBorderIcon style={{ fontSize: 16, color: "#9ca3af" }} />
+          )}
         </button>
       </div>
 
@@ -97,7 +117,10 @@ const ProductCard = ({ item }) => {
 
         <div className="flex items-center gap-1">
           {[1, 2, 3, 4, 5].map((s) => (
-            <StarIcon key={s} sx={{ fontSize: 12, color: s <= 4 ? "#f59e0b" : "#d1d5db" }} />
+            <StarIcon
+              key={s}
+              sx={{ fontSize: 12, color: s <= 4 ? "#f59e0b" : "#d1d5db" }}
+            />
           ))}
           <span className="text-xs text-gray-400 ml-1">(24)</span>
         </div>

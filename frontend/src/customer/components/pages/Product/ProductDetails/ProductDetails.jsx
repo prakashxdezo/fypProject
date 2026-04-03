@@ -103,14 +103,18 @@ const ProductDetails = () => {
           <div className="space-y-2 pt-5">
             <div className="flex gap-3 items-center price">
               <span className="text-orange-600 font-bold text-xl">
-                NRs {p?.sellingPrice}
+                NRs {p?.sellingPrice?.toLocaleString()}
               </span>
-              <span className="line-through text-gray-400">
-                NRs {p?.mrpPrice}
-              </span>
-              <span className="text-green-500 font-semibold">
-                {p?.discountPercent}% off
-              </span>
+              {p?.mrpPrice > p?.sellingPrice && (
+                <span className="line-through text-gray-400">
+                  NRs {p?.mrpPrice?.toLocaleString()}
+                </span>
+              )}
+              {p?.discountPercent > 0 && (
+                <span className="text-green-500 font-semibold">
+                  {p?.discountPercent}% off
+                </span>
+              )}
             </div>
             <p className="text-sm text-gray-500">
               Inclusive of all taxes. Free Shipping above NRs 1500.
@@ -197,17 +201,43 @@ const ProductDetails = () => {
             </div>
           </div>
 
+          <div className="mt-5">
+            {p?.quantity > 0 ? (
+              <Chip
+                label={`In Stock (${p.quantity} available)`}
+                color="success"
+                size="small"
+                sx={{ fontWeight: 600 }}
+              />
+            ) : (
+              <Chip
+                label="Out of Stock"
+                color="error"
+                size="small"
+                sx={{ fontWeight: 600 }}
+              />
+            )}
+          </div>
+
           {/* Actions */}
           <div className="mt-12 flex items-center gap-5">
             <Button
               startIcon={<AddShoppingCartIcon />}
               variant="contained"
               fullWidth
-              sx={{ py: "1rem", backgroundColor: "#e85d04" }}
+              sx={{
+                py: "1rem",
+                backgroundColor: p?.quantity > 0 ? "#e85d04" : "#9ca3af",
+                "&:hover": {
+                  backgroundColor: p?.quantity > 0 ? "#c44c03" : "#9ca3af",
+                },
+              }}
               onClick={handleAddCartItem}
+              disabled={!p?.quantity || p?.quantity <= 0}
             >
-              Add to Cart
+              {p?.quantity > 0 ? "Add to Cart" : "Out of Stock"}
             </Button>
+
             <Button
               startIcon={<FavoriteBorderIcon />}
               variant="outlined"
@@ -229,7 +259,11 @@ const ProductDetails = () => {
       <section className="mt-20">
         <h1 className="text-lg font-bold">🧸 Similar Toys</h1>
         <div className="pt-5">
-          <SimilarProduct currentProductId={p?._id} />
+
+          <SimilarProduct
+            currentProductId={p?._id}
+            categoryId={p?.category3 || p?.category}
+          />
         </div>
       </section>
     </div>

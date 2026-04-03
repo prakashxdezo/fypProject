@@ -8,7 +8,7 @@ class SellerService {
     if (existingSeller) {
       throw new Error("Email already registered");
     }
-    
+
     const savedAddress = await Address.create(sellerData.pickupAddress);
 
     const newSeller = new Seller({
@@ -31,12 +31,8 @@ class SellerService {
   }
 
   async getSellerByEmail(email) {
-    const seller = await Seller.findOne({ email }); // <-- use findOne
-
-    if (!seller) {
-      throw new Error("Seller not found");
-    }
-    return seller;
+    const seller = await Seller.findOne({ email });
+    return seller; 
   }
 
   async getSellerById(id) {
@@ -57,7 +53,7 @@ class SellerService {
     return await Seller.findByIdAndUpdate(
       sellerId,
       { $set: { accountStatus: status } },
-      { new: true }
+      { new: true },
     );
   }
 
@@ -66,7 +62,6 @@ class SellerService {
     return await Seller.findByIdAndUpdate(existingSeller._id, sellerData, {
       new: true,
     });
-    
   }
 
   async deleteSeller(sellerId) {

@@ -41,7 +41,7 @@ const BecomeSeller = () => {
         {/* Image Section */}
         <section className="hidden md:block">
           <img
-            src="https://images.pexels.com/photos/163036/mario-luigi-yoshi-figures-163036.jpeg"
+            src="https://dokan.co/app/uploads/2023/05/How-to-Become-an-eCommerce-Seller-1024x559.png"
             alt="Sell toys on ToyVerse"
             className="w-full h-full object-cover"
           />

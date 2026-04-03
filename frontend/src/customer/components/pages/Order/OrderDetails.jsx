@@ -52,7 +52,7 @@ const OrderDetails = () => {
         <div className="bg-green-50 px-5 py-2 text-xs font-medium flex items-center gap-3 text-green-700 rounded">
           <CheckCircleIcon sx={{ fontSize: "16px", color: "green" }} />
           <div>
-            <p className="font-semibold">Paid Online via Khalti</p>
+            <p className="font-semibold">Paid Online via Esewa</p>
             <p className="text-green-500">Payment Successful</p>
           </div>
         </div>
@@ -107,7 +107,7 @@ const OrderDetails = () => {
 
       {/* Order stepper */}
       <section className="border border-gray-200 p-5">
-        <OrderStepper />
+        <OrderStepper orderStatus={currentOrder?.orderStatus} />
       </section>
 
       {/* Delivery Address */}

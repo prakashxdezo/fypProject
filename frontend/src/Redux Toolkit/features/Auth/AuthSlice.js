@@ -20,7 +20,6 @@ export const sendLoginSignupOtp = createAsyncThunk(
       const response = await api.post(`${API_URL}/send/login-signup-otp`, {
         email,
       });
-
       return response.data;
     } catch (error) {
       return rejectWithValue(
@@ -35,13 +34,8 @@ export const signup = createAsyncThunk(
   async (signupRequest, { rejectWithValue }) => {
     try {
       const response = await api.post(`${API_URL}/signup`, signupRequest);
-
-      // Save token
+      // Save token but DO NOT navigate here — let the component handle it
       localStorage.setItem("jwt", response.data.jwt);
-
-      // Navigate if passed in request
-      if (signupRequest.navigate) signupRequest.navigate("/");
-
       return response.data;
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || "Signup failed");
@@ -54,12 +48,8 @@ export const signin = createAsyncThunk(
   async (signinRequest, { rejectWithValue }) => {
     try {
       const response = await api.post(`${API_URL}/signin`, signinRequest);
-
       localStorage.setItem("jwt", response.data.jwt);
-      if (response.data.role == "ROLE_ADMIN") {
-        signinRequest.navigate("/admin");
-      } else signinRequest.navigate("/");
-
+      // DO NOT navigate here — let the component handle it
       return response.data;
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || "Login failed");
@@ -78,11 +68,16 @@ const authSlice = createSlice({
       state.otpSent = false;
       localStorage.removeItem("jwt");
     },
+    resetOtpSent: (state) => {
+      state.otpSent = false;
+    },
+    resetAuthError: (state) => {
+      state.error = null;
+    },
   },
 
   extraReducers: (builder) => {
     builder
-
       .addCase(sendLoginSignupOtp.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -104,6 +99,7 @@ const authSlice = createSlice({
         state.loading = false;
         state.jwt = action.payload.jwt;
         state.role = action.payload.role;
+        state.otpSent = false; // reset after success
       })
       .addCase(signup.rejected, (state, action) => {
         state.loading = false;
@@ -118,6 +114,7 @@ const authSlice = createSlice({
         state.loading = false;
         state.jwt = action.payload.jwt;
         state.role = action.payload.role;
+        state.otpSent = false; // reset after success
       })
       .addCase(signin.rejected, (state, action) => {
         state.loading = false;
@@ -126,7 +123,7 @@ const authSlice = createSlice({
   },
 });
 
-export const { logout } = authSlice.actions;
+export const { logout, resetOtpSent, resetAuthError } = authSlice.actions;
 
 export const performLogout = () => async (dispatch) => {
   dispatch(logout());
@@ -134,4 +131,5 @@ export const performLogout = () => async (dispatch) => {
   dispatch(resetSellerAuthState());
   localStorage.removeItem("jwt");
 };
+
 export default authSlice.reducer;

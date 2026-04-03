@@ -4,6 +4,7 @@ import { api } from "../../../../config/api";
 import { CircularProgress } from "@mui/material";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
+import { useDispatch } from "react-redux";
 
 const PaymentSuccess = () => {
   const [searchParams] = useSearchParams();
@@ -11,6 +12,7 @@ const PaymentSuccess = () => {
   const [txnId, setTxnId] = useState("");
   const [message, setMessage] = useState("");
   const navigate = useNavigate();
+  const dispatch = useDispatch();
 
   useEffect(() => {
     // Khalti appends params after /? — parse full URL
@@ -37,6 +39,7 @@ const PaymentSuccess = () => {
         if (data.success) {
           setStatus("success");
           setTxnId(data.khaltiData?.transaction_id || "");
+          dispatch(clearCart());
         } else {
           setStatus("failed");
           setMessage(data.message || "Verification failed");
